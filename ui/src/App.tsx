@@ -1,110 +1,222 @@
 import { useState, useEffect } from 'react'
 import Header from './components/Header'
 import { employeeApi, analyticsApi } from './api'
-import type { EmployeeMetadata, CompensationSummaryResponse } from './types'
-import { Users, DollarSign, AlertTriangle, RefreshCw } from 'lucide-react'
+import { useEmployees } from './hooks/useEmployees'
+import FilterToolbar from './components/employees/FilterToolbar'
+import EmployeeTable from './components/employees/EmployeeTable'
+import EditEmployeeModal from './components/employees/EditEmployeeModal'
+import ConfirmDialog from './components/common/ConfirmDialog'
+import type { Employee, EmployeeMetadata, CompensationSummaryResponse } from './types'
+import { Users, DollarSign, RefreshCw, AlertCircle, Sparkles } from 'lucide-react'
 
 export function App() {
   const [metadata, setMetadata] = useState<EmployeeMetadata | null>(null)
   const [summary, setSummary] = useState<CompensationSummaryResponse | null>(null)
-  const [loading, setLoading] = useState<boolean>(true)
-  const [error, setError] = useState<string | null>(null)
+  const [loadingSummary, setLoadingSummary] = useState<boolean>(true)
 
-  const fetchData = async () => {
+  // Selected employee for editing
+  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null)
+  const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false)
+
+  // Direct deactivation state from table
+  const [deactivatingEmployee, setDeactivatingEmployee] = useState<Employee | null>(null)
+  const [deactivating, setDeactivating] = useState<boolean>(false)
+
+  // Employee Directory state via hook
+  const {
+    employees,
+    pageInfo,
+    loading: loadingEmployees,
+    error: employeeError,
+    filterParams,
+    setFilter,
+    resetFilters,
+    setPage,
+    setPageSize,
+    updateEmployee,
+    deactivateEmployee,
+    refresh: refreshEmployees,
+  } = useEmployees()
+
+  const fetchOverviewMetrics = async () => {
     try {
-      setLoading(true)
-      setError(null)
+      setLoadingSummary(true)
       const [metaRes, sumRes] = await Promise.all([
         employeeApi.getEmployeeMetadata(),
         analyticsApi.getCompensationSummary('USD'),
       ])
       setMetadata(metaRes)
       setSummary(sumRes)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch data from backend')
+    } catch {
+      // Handled gracefully in UI
     } finally {
-      setLoading(false)
+      setLoadingSummary(false)
     }
   }
 
   useEffect(() => {
-    fetchData()
+    fetchOverviewMetrics()
   }, [])
 
+  const handleRowClick = (emp: Employee) => {
+    setSelectedEmployee(emp)
+    setIsEditModalOpen(true)
+  }
+
+  const handleDirectDeactivatePrompt = (emp: Employee) => {
+    setDeactivatingEmployee(emp)
+  }
+
+  const handleConfirmDirectDeactivate = async () => {
+    if (!deactivatingEmployee) return
+    try {
+      setDeactivating(true)
+      await deactivateEmployee(deactivatingEmployee.id)
+      setDeactivatingEmployee(null)
+      fetchOverviewMetrics()
+    } finally {
+      setDeactivating(false)
+    }
+  }
+
+  const handleSaveEmployee = async (id: number, data: any) => {
+    await updateEmployee(id, data)
+    fetchOverviewMetrics()
+  }
+
+  const handleDeactivateFromModal = async (id: number) => {
+    await deactivateEmployee(id)
+    fetchOverviewMetrics()
+  }
+
   return (
-    <div className="min-h-screen bg-gray-950 text-gray-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-gray-950 text-gray-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
       <Header />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-8">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h2 className="text-2xl font-bold text-white">System Overview</h2>
-            <p className="text-sm text-gray-400">Live metrics from Spring Boot backend</p>
-          </div>
-          <button
-            onClick={fetchData}
-            disabled={loading}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </button>
-        </div>
-
-        {error && (
-          <div className="mb-6 p-4 bg-red-900/20 border border-red-500/30 rounded-xl text-red-300 text-sm flex items-center gap-3">
-            <AlertTriangle className="w-5 h-5 flex-shrink-0 text-red-400" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="p-6 bg-gray-900/60 border border-gray-800 rounded-2xl">
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-sm font-medium text-gray-400">Active Headcount</span>
-              <div className="p-2 bg-blue-500/10 text-blue-400 rounded-lg">
-                <Users className="w-5 h-5" />
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+        {/* KPI Metric Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+          <div className="p-5 bg-gradient-to-b from-gray-900 to-gray-900/60 border border-gray-800 rounded-2xl shadow-lg relative overflow-hidden">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">Active Headcount</span>
+              <div className="p-2 bg-blue-500/10 text-blue-400 rounded-xl border border-blue-500/20">
+                <Users className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-3xl font-bold text-white">
+            <div className="text-3xl font-extrabold text-white">
               {metadata ? metadata.activeHeadcount.toLocaleString() : '—'}
             </div>
-            <div className="text-xs text-gray-500 mt-2">
-              Total registered: {metadata ? metadata.totalHeadcount.toLocaleString() : '—'}
+            <div className="text-xs text-gray-500 mt-2 flex items-center gap-1.5">
+              <span>Total records in database:</span>
+              <strong className="text-gray-300">{metadata ? metadata.totalHeadcount.toLocaleString() : '—'}</strong>
             </div>
           </div>
 
-          <div className="p-6 bg-gray-900/60 border border-gray-800 rounded-2xl">
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-sm font-medium text-gray-400">Total Annual Payroll (USD)</span>
-              <div className="p-2 bg-emerald-500/10 text-emerald-400 rounded-lg">
-                <DollarSign className="w-5 h-5" />
+          <div className="p-5 bg-gradient-to-b from-gray-900 to-gray-900/60 border border-gray-800 rounded-2xl shadow-lg relative overflow-hidden">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">Total Annual Payroll (USD)</span>
+              <div className="p-2 bg-emerald-500/10 text-emerald-400 rounded-xl border border-emerald-500/20">
+                <DollarSign className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-3xl font-bold text-white">
+            <div className="text-3xl font-extrabold text-emerald-400">
               {summary ? `$${summary.totalPayroll.toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '—'}
             </div>
             <div className="text-xs text-gray-500 mt-2">
-              Mean Salary: {summary ? `$${summary.metrics.mean.toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '—'}
+              Mean: <span className="text-gray-300 font-semibold">{summary ? `$${summary.metrics.mean.toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '—'}</span>
             </div>
           </div>
 
-          <div className="p-6 bg-gray-900/60 border border-gray-800 rounded-2xl">
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-sm font-medium text-gray-400">Median Salary (USD)</span>
-              <div className="p-2 bg-purple-500/10 text-purple-400 rounded-lg">
-                <DollarSign className="w-5 h-5" />
+          <div className="p-5 bg-gradient-to-b from-gray-900 to-gray-900/60 border border-gray-800 rounded-2xl shadow-lg relative overflow-hidden">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">Median Salary (USD)</span>
+              <div className="p-2 bg-purple-500/10 text-purple-400 rounded-xl border border-purple-500/20">
+                <Sparkles className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-3xl font-bold text-white">
+            <div className="text-3xl font-extrabold text-white">
               {summary ? `$${summary.metrics.median.toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '—'}
             </div>
             <div className="text-xs text-gray-500 mt-2">
-              Std Dev: {summary ? `$${summary.metrics.standardDeviation.toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '—'}
+              Std Dev: <span className="text-gray-300 font-semibold">{summary ? `$${summary.metrics.standardDeviation.toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '—'}</span>
             </div>
           </div>
         </div>
+
+        {/* Employee Directory Section */}
+        <div className="mb-8">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+            <div>
+              <h2 className="text-2xl font-bold text-white tracking-tight">Employee Directory</h2>
+              <p className="text-xs text-gray-400 mt-0.5">
+                Search, filter, edit compensation profiles, and soft-deactivate records.
+              </p>
+            </div>
+            <button
+              onClick={() => {
+                refreshEmployees()
+                fetchOverviewMetrics()
+              }}
+              disabled={loadingEmployees || loadingSummary}
+              className="flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 hover:text-white text-xs font-semibold rounded-xl transition-colors disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingEmployees ? 'animate-spin' : ''}`} />
+              Refresh Directory
+            </button>
+          </div>
+
+          {employeeError && (
+            <div className="mb-6 p-4 bg-red-950/40 border border-red-500/40 rounded-2xl text-red-300 text-sm flex items-center gap-3">
+              <AlertCircle className="w-5 h-5 flex-shrink-0 text-red-400" />
+              <span>{employeeError}</span>
+            </div>
+          )}
+
+          {/* Filter Toolbar */}
+          <FilterToolbar
+            filterParams={filterParams}
+            onFilterChange={setFilter}
+            onReset={resetFilters}
+            availableDepartments={metadata?.departments}
+            availableCountries={metadata?.countries}
+          />
+
+          {/* Employee Paginated Table */}
+          <EmployeeTable
+            employees={employees}
+            loading={loadingEmployees}
+            pageInfo={pageInfo}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+            onEditEmployee={handleRowClick}
+            onDeactivateEmployee={handleDirectDeactivatePrompt}
+          />
+        </div>
       </main>
+
+      {/* Edit Employee Modal */}
+      <EditEmployeeModal
+        employee={selectedEmployee}
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false)
+          setSelectedEmployee(null)
+        }}
+        onSave={handleSaveEmployee}
+        onDeactivate={handleDeactivateFromModal}
+      />
+
+      {/* Direct Deactivation Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={deactivatingEmployee !== null}
+        title="Confirm Soft-Deactivation"
+        message={`Are you sure you want to deactivate ${deactivatingEmployee?.firstName} ${deactivatingEmployee?.lastName}? Their active status will be set to false and excluded from live compensation calculations.`}
+        confirmText="Yes, Deactivate"
+        isDestructive={true}
+        loading={deactivating}
+        onConfirm={handleConfirmDirectDeactivate}
+        onCancel={() => setDeactivatingEmployee(null)}
+      />
     </div>
   )
 }
