@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:sqlite:acme_salary.db
+    driver-class-name: org.sqlite.JDBC
+
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+app:
+  seeder:
+    enabled: true
+    target-records: 10000
+    batch-size: 500

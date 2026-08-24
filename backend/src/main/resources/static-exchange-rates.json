@@ -1,0 +1,14 @@
+{
+  "baseCurrency": "USD",
+  "effectiveDate": "2026-08-24",
+  "rates": [
+    { "sourceCurrency": "USD", "targetCurrency": "USD", "rate": 1.00000000 },
+    { "sourceCurrency": "EUR", "targetCurrency": "USD", "rate": 1.08500000 },
+    { "sourceCurrency": "GBP", "targetCurrency": "USD", "rate": 1.27200000 },
+    { "sourceCurrency": "CHF", "targetCurrency": "USD", "rate": 1.13500000 },
+    { "sourceCurrency": "CAD", "targetCurrency": "USD", "rate": 0.74200000 },
+    { "sourceCurrency": "AUD", "targetCurrency": "USD", "rate": 0.65500000 },
+    { "sourceCurrency": "INR", "targetCurrency": "USD", "rate": 0.01200000 },
+    { "sourceCurrency": "JPY", "targetCurrency": "USD", "rate": 0.00670000 }
+  ]
+}

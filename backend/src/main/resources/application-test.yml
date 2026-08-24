@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: jdbc:sqlite::memory:
+    driver-class-name: org.sqlite.JDBC
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+app:
+  seeder:
+    enabled: false
+    target-records: 50
+    batch-size: 10
