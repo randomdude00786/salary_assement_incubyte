@@ -6,32 +6,26 @@ PRAGMA foreign_keys = ON;
 -- Employees Table
 CREATE TABLE IF NOT EXISTS employees (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    employee_id VARCHAR(32) NOT NULL UNIQUE,
     first_name VARCHAR(64) NOT NULL,
     last_name VARCHAR(64) NOT NULL,
     email VARCHAR(128) NOT NULL UNIQUE,
     department VARCHAR(64) NOT NULL,
-    job_title VARCHAR(64) NOT NULL,
-    grade_level VARCHAR(16) NOT NULL,
-    employment_type VARCHAR(32) NOT NULL,
     country VARCHAR(3) NOT NULL,
+    role VARCHAR(64) NOT NULL,
+    salary DECIMAL(15, 2) NOT NULL,
     currency VARCHAR(3) NOT NULL,
-    base_salary DECIMAL(15, 2) NOT NULL,
-    bonus_percentage DECIMAL(5, 2) NOT NULL DEFAULT 0.00,
-    stock_options DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
-    hire_date DATE NOT NULL,
-    status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE',
+    active BOOLEAN NOT NULL DEFAULT 1,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     version INTEGER NOT NULL DEFAULT 0
 );
 
 -- Performance Optimization Indexes for 10,000 Employees Scale
-CREATE INDEX IF NOT EXISTS idx_employee_lookup ON employees (department, country, job_title, status);
-CREATE INDEX IF NOT EXISTS idx_employee_salary ON employees (base_salary);
-CREATE INDEX IF NOT EXISTS idx_employee_dept_salary ON employees (department, base_salary);
-CREATE INDEX IF NOT EXISTS idx_employee_hire_date ON employees (hire_date);
-CREATE INDEX IF NOT EXISTS idx_employee_status ON employees (status);
+CREATE INDEX IF NOT EXISTS idx_employee_lookup ON employees (department, country, role, active);
+CREATE INDEX IF NOT EXISTS idx_employee_salary ON employees (salary);
+CREATE INDEX IF NOT EXISTS idx_employee_dept_salary ON employees (department, salary);
+CREATE INDEX IF NOT EXISTS idx_employee_active ON employees (active);
+CREATE INDEX IF NOT EXISTS idx_employee_email ON employees (email);
 
 -- Exchange Rates Table
 CREATE TABLE IF NOT EXISTS exchange_rates (

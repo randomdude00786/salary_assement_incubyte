@@ -1,15 +1,12 @@
 package com.acme.salary.config;
 
+import com.zaxxer.hikari.HikariDataSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
-import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
-
-import com.zaxxer.hikari.HikariConfig;
-import com.zaxxer.hikari.HikariDataSource;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
@@ -23,20 +20,16 @@ public class SQLiteDialectConfig {
 
     @Bean
     @Primary
-    @ConfigurationProperties("spring.datasource.hikari")
     public DataSource dataSource(DataSourceProperties properties) {
-        HikariConfig config = new HikariConfig();
-        config.setDriverClassName(properties.getDriverClassName());
-        config.setJdbcUrl(properties.getUrl());
-        config.setMaximumPoolSize(10);
-        config.setMinimumIdle(2);
-        config.setIdleTimeout(30000);
-        config.setConnectionTimeout(20000);
-        config.setConnectionTestQuery("SELECT 1");
+        HikariDataSource dataSource = properties.initializeDataSourceBuilder()
+                .type(HikariDataSource.class)
+                .build();
 
-        HikariDataSource dataSource = new HikariDataSource(config);
+        dataSource.setMaximumPoolSize(10);
+        dataSource.setMinimumIdle(2);
+        dataSource.setIdleTimeout(30000);
+        dataSource.setConnectionTimeout(20000);
 
-        // Initialize SQLite PRAGMA statements for WAL mode and performance
         try (Connection conn = dataSource.getConnection();
              Statement stmt = conn.createStatement()) {
             stmt.execute("PRAGMA journal_mode=WAL;");

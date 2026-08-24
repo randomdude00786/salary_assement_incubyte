@@ -1,11 +1,12 @@
 spring:
   datasource:
-    url: jdbc:sqlite::memory:
+    url: "jdbc:sqlite:test_salary.db"
     driver-class-name: org.sqlite.JDBC
 
   jpa:
+    database-platform: org.hibernate.community.dialect.SQLiteDialect
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: update
     show-sql: false
 
 app:
