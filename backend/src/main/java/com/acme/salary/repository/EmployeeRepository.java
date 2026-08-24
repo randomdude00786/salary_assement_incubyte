@@ -27,12 +27,14 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long>, JpaSp
 
     List<Employee> findByDepartmentIgnoreCaseAndActiveTrue(String department);
 
-    @Query("SELECT e.id AS id, e.salary AS salary, e.currency AS currency, " +
+    @Query("SELECT e.id AS id, e.firstName AS firstName, e.lastName AS lastName, e.email AS email, " +
+           "e.salary AS salary, e.currency AS currency, " +
            "e.department AS department, e.country AS country, e.role AS role, e.active AS active " +
            "FROM Employee e WHERE e.active = true")
     List<EmployeeSalaryProjection> findAllProjectedByActiveTrue();
 
-    @Query("SELECT e.id AS id, e.salary AS salary, e.currency AS currency, " +
+    @Query("SELECT e.id AS id, e.firstName AS firstName, e.lastName AS lastName, e.email AS email, " +
+           "e.salary AS salary, e.currency AS currency, " +
            "e.department AS department, e.country AS country, e.role AS role, e.active AS active " +
            "FROM Employee e WHERE LOWER(e.department) = LOWER(:department) AND e.active = true")
     List<EmployeeSalaryProjection> findProjectedByDepartmentIgnoreCaseAndActiveTrue(@Param("department") String department);

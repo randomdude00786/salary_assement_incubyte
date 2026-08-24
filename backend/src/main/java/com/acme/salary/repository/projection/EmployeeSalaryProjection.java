@@ -4,6 +4,9 @@ import java.math.BigDecimal;
 
 public interface EmployeeSalaryProjection {
     Long getId();
+    String getFirstName();
+    String getLastName();
+    String getEmail();
     BigDecimal getSalary();
     String getCurrency();
     String getDepartment();
