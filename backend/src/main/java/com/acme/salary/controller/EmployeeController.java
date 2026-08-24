@@ -88,6 +88,12 @@ public class EmployeeController {
         return ResponseEntity.ok(deactivated);
     }
 
+    @PostMapping("/{id}/deactivate")
+    public ResponseEntity<EmployeeResponse> deactivateEmployeePost(@PathVariable("id") Long id) {
+        EmployeeResponse deactivated = employeeService.deactivateEmployee(id);
+        return ResponseEntity.ok(deactivated);
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteEmployee(@PathVariable("id") Long id) {
         employeeService.deleteEmployee(id);
