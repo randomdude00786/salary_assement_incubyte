@@ -42,6 +42,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         EmployeeFilterParams params = (filters != null) ? filters : EmployeeFilterParams.empty();
 
         Specification<Employee> spec = EmployeeSpecification.withFilters(
+            params.name(),
             params.department(),
             params.country(),
             params.role(),
@@ -121,6 +122,17 @@ public class EmployeeServiceImpl implements EmployeeService {
         employee.setCurrency(currency);
         employee.setActive(request.active());
 
+        Employee updated = employeeRepository.save(employee);
+        return mapToResponse(updated);
+    }
+
+    @Override
+    @Transactional
+    @CacheEvict(value = {"compensation-analytics", "outlier-reports"}, allEntries = true)
+    public EmployeeResponse deactivateEmployee(Long id) {
+        Employee employee = employeeRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Employee", "id", id));
+        employee.setActive(false);
         Employee updated = employeeRepository.save(employee);
         return mapToResponse(updated);
     }

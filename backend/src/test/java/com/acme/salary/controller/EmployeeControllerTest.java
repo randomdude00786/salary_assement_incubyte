@@ -185,6 +185,105 @@ class EmployeeControllerTest {
     }
 
     @Test
+    @DisplayName("GET /api/employees - Should return 200 OK with filtered paginated employees")
+    void testGetEmployees_WithFiltersAndPagination() throws Exception {
+        EmployeeResponse sample = createSampleResponse(1L, "alice.smith@acme.corp");
+        PageResponse<EmployeeResponse> pageResponse = new PageResponse<>(
+            List.of(sample), 0, 10, 1, 1, true, true
+        );
+
+        when(employeeService.getEmployees(any(), any())).thenReturn(pageResponse);
+
+        mockMvc.perform(get("/api/employees")
+                .param("page", "0")
+                .param("size", "10")
+                .param("sortBy", "lastName")
+                .param("sortDir", "asc")
+                .param("name", "Alice")
+                .param("department", "Engineering")
+                .param("country", "USA")
+                .param("role", "Senior Engineer")
+                .contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content", hasSize(1)))
+            .andExpect(jsonPath("$.content[0].firstName", is("Alice")))
+            .andExpect(jsonPath("$.content[0].department", is("Engineering")))
+            .andExpect(jsonPath("$.content[0].country", is("USA")))
+            .andExpect(jsonPath("$.content[0].role", is("Senior Engineer")))
+            .andExpect(jsonPath("$.totalElements", is(1)))
+            .andExpect(jsonPath("$.pageSize", is(10)));
+    }
+
+    @Test
+    @DisplayName("PATCH /api/employees/{id}/deactivate - Should return 200 OK with active=false")
+    void testDeactivateEmployee_Success() throws Exception {
+        EmployeeResponse deactivated = new EmployeeResponse(
+            1L, "Alice", "Smith", "alice.smith@acme.corp", "Engineering", "USA",
+            "Senior Engineer", new BigDecimal("140000.00"), "USD",
+            new BigDecimal("140000.00"), false,
+            LocalDateTime.now(), LocalDateTime.now(), 1
+        );
+
+        when(employeeService.deactivateEmployee(1L)).thenReturn(deactivated);
+
+        mockMvc.perform(patch("/api/employees/1/deactivate")
+                .contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id", is(1)))
+            .andExpect(jsonPath("$.active", is(false)));
+
+        verify(employeeService).deactivateEmployee(1L);
+    }
+
+    @Test
+    @DisplayName("DELETE /api/employees/{id} - Should return 204 No Content on soft delete")
+    void testDeleteEmployee_ApiAlias() throws Exception {
+        doNothing().when(employeeService).deleteEmployee(1L);
+
+        mockMvc.perform(delete("/api/employees/1"))
+            .andExpect(status().isNoContent());
+
+        verify(employeeService).deleteEmployee(1L);
+    }
+
+    @Test
+    @DisplayName("POST /api/employees - Should return 201 Created on /api/employees alias")
+    void testCreateEmployee_ApiAlias() throws Exception {
+        CreateEmployeeRequest request = new CreateEmployeeRequest(
+            "Bob", "Jones", "bob.jones@acme.corp", "Sales", "GBR",
+            "Account Exec", new BigDecimal("80000.00"), "GBP", true
+        );
+        EmployeeResponse created = createSampleResponse(2L, "bob.jones@acme.corp");
+
+        when(employeeService.createEmployee(any(CreateEmployeeRequest.class))).thenReturn(created);
+
+        mockMvc.perform(post("/api/employees")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.id", is(2)))
+            .andExpect(jsonPath("$.email", is("bob.jones@acme.corp")));
+    }
+
+    @Test
+    @DisplayName("PUT /api/employees/{id} - Should return 200 OK on /api/employees alias")
+    void testUpdateEmployee_ApiAlias() throws Exception {
+        UpdateEmployeeRequest request = new UpdateEmployeeRequest(
+            "Alice", "Smith", "alice.smith@acme.corp", "Engineering", "USA",
+            "Staff Engineer", new BigDecimal("180000.00"), "USD", true
+        );
+        EmployeeResponse updated = createSampleResponse(1L, "alice.smith@acme.corp");
+
+        when(employeeService.updateEmployee(eq(1L), any(UpdateEmployeeRequest.class))).thenReturn(updated);
+
+        mockMvc.perform(put("/api/employees/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id", is(1)));
+    }
+
+    @Test
     @DisplayName("GET /api/v1/employees/metadata - Should return 200 OK with distinct reference values")
     void testGetMetadata_Success() throws Exception {
         EmployeeMetadataResponse metadata = new EmployeeMetadataResponse(

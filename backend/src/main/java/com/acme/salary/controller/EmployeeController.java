@@ -19,7 +19,7 @@ import java.math.BigDecimal;
 import java.net.URI;
 
 @RestController
-@RequestMapping("/api/v1/employees")
+@RequestMapping({"/api/employees", "/api/v1/employees"})
 public class EmployeeController {
 
     private final EmployeeService employeeService;
@@ -34,6 +34,7 @@ public class EmployeeController {
             @RequestParam(name = "size", defaultValue = "20") int size,
             @RequestParam(name = "sortBy", defaultValue = "id") String sortBy,
             @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
+            @RequestParam(name = "name", required = false) String name,
             @RequestParam(name = "department", required = false) String department,
             @RequestParam(name = "country", required = false) String country,
             @RequestParam(name = "role", required = false) String role,
@@ -49,7 +50,7 @@ public class EmployeeController {
         Pageable pageable = PageRequest.of(Math.max(0, page), boundedSize, sort);
 
         EmployeeFilterParams filters = new EmployeeFilterParams(
-            department, country, role, currency, active, minSalary, maxSalary, search
+            name, department, country, role, currency, active, minSalary, maxSalary, search
         );
 
         PageResponse<EmployeeResponse> response = employeeService.getEmployees(filters, pageable);
@@ -79,6 +80,12 @@ public class EmployeeController {
             @Valid @RequestBody UpdateEmployeeRequest request) {
         EmployeeResponse updated = employeeService.updateEmployee(id, request);
         return ResponseEntity.ok(updated);
+    }
+
+    @PatchMapping("/{id}/deactivate")
+    public ResponseEntity<EmployeeResponse> deactivateEmployee(@PathVariable("id") Long id) {
+        EmployeeResponse deactivated = employeeService.deactivateEmployee(id);
+        return ResponseEntity.ok(deactivated);
     }
 
     @DeleteMapping("/{id}")

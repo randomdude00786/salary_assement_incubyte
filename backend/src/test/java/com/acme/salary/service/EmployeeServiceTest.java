@@ -162,4 +162,20 @@ class EmployeeServiceTest {
         assertThat(sampleEmployee.isActive()).isFalse();
         verify(employeeRepository).save(sampleEmployee);
     }
+
+    @Test
+    @DisplayName("Should deactivate employee and return response on deactivateEmployee")
+    void testDeactivateEmployee_Success() {
+        when(employeeRepository.findById(1L)).thenReturn(Optional.of(sampleEmployee));
+        when(employeeRepository.save(any(Employee.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(exchangeRateService.normalizeToUSD(any(BigDecimal.class), eq("USD")))
+            .thenReturn(new BigDecimal("150000.00"));
+
+        EmployeeResponse response = employeeService.deactivateEmployee(1L);
+
+        assertThat(response.active()).isFalse();
+        assertThat(sampleEmployee.isActive()).isFalse();
+        verify(employeeRepository).save(sampleEmployee);
+    }
 }
+

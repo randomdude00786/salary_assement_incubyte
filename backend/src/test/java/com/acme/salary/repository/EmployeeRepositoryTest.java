@@ -100,7 +100,7 @@ class EmployeeRepositoryTest {
     @DisplayName("Should dynamically filter employees using JPA Specification (department and country)")
     void testDynamicSpecifications_DepartmentAndCountry() {
         Specification<Employee> spec = EmployeeSpecification.withFilters(
-                "Engineering", "USA", null, null, true, null, null, null
+                null, "Engineering", "USA", null, null, true, null, null, null
         );
 
         Page<Employee> page = employeeRepository.findAll(spec, PageRequest.of(0, 10, Sort.by("id").ascending()));
@@ -109,10 +109,22 @@ class EmployeeRepositoryTest {
     }
 
     @Test
+    @DisplayName("Should dynamically filter employees by name")
+    void testDynamicSpecifications_NameFilter() {
+        Specification<Employee> spec = EmployeeSpecification.withFilters(
+                "Alice", null, null, null, null, null, null, null, null
+        );
+
+        List<Employee> matches = employeeRepository.findAll(spec);
+        assertThat(matches).hasSize(1);
+        assertThat(matches.get(0).getFirstName()).isEqualTo("Alice");
+    }
+
+    @Test
     @DisplayName("Should search across firstName, lastName, and email substrings")
     void testDynamicSpecifications_SearchSubstring() {
         Specification<Employee> spec = EmployeeSpecification.withFilters(
-                null, null, null, null, null, null, null, "smith"
+                null, null, null, null, null, null, null, null, "smith"
         );
 
         List<Employee> matches = employeeRepository.findAll(spec);
@@ -124,7 +136,7 @@ class EmployeeRepositoryTest {
     @DisplayName("Should filter by salary ranges")
     void testDynamicSpecifications_SalaryRange() {
         Specification<Employee> spec = EmployeeSpecification.withFilters(
-                null, null, null, null, true, new BigDecimal("100000.00"), new BigDecimal("150000.00"), null
+                null, null, null, null, null, true, new BigDecimal("100000.00"), new BigDecimal("150000.00"), null
         );
 
         List<Employee> matches = employeeRepository.findAll(spec);

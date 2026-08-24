@@ -18,6 +18,8 @@ public interface EmployeeService {
 
     EmployeeResponse updateEmployee(Long id, UpdateEmployeeRequest request);
 
+    EmployeeResponse deactivateEmployee(Long id);
+
     void deleteEmployee(Long id);
 
     EmployeeMetadataResponse getMetadata();

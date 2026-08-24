@@ -14,6 +14,7 @@ public final class EmployeeSpecification {
     }
 
     public static Specification<Employee> withFilters(
+            String name,
             String department,
             String country,
             String role,
@@ -25,6 +26,13 @@ public final class EmployeeSpecification {
 
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
+
+            if (name != null && !name.isBlank()) {
+                String namePattern = "%" + name.trim().toLowerCase() + "%";
+                Predicate firstNameMatch = cb.like(cb.lower(root.get("firstName")), namePattern);
+                Predicate lastNameMatch = cb.like(cb.lower(root.get("lastName")), namePattern);
+                predicates.add(cb.or(firstNameMatch, lastNameMatch));
+            }
 
             if (department != null && !department.isBlank()) {
                 predicates.add(cb.equal(cb.lower(root.get("department")), department.trim().toLowerCase()));
